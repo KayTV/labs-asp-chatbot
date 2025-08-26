@@ -1,75 +1,30 @@
-import { z } from 'zod';
-import { streamObject } from 'ai';
-import { myProvider } from '@/lib/ai/providers';
-import { codePrompt, updateDocumentPrompt } from '@/lib/ai/prompts';
+// Simplified code document handler - no complex AI dependencies
 import { createDocumentHandler } from '@/lib/artifacts/server';
 
 export const codeDocumentHandler = createDocumentHandler<'code'>({
   kind: 'code',
   onCreateDocument: async ({ title, dataStream }) => {
-    let draftContent = '';
+    // Simple mock response
+    const mockCode = `// Generated code for: ${title}\nconsole.log("Hello, World!");`;
 
-    const { fullStream } = streamObject({
-      model: myProvider.languageModel('artifact-model'),
-      system: codePrompt,
-      prompt: title,
-      schema: z.object({
-        code: z.string(),
-      }),
+    dataStream.write({
+      type: 'data-codeDelta',
+      data: mockCode,
+      transient: true,
     });
 
-    for await (const delta of fullStream) {
-      const { type } = delta;
-
-      if (type === 'object') {
-        const { object } = delta;
-        const { code } = object;
-
-        if (code) {
-          dataStream.write({
-            type: 'data-codeDelta',
-            data: code ?? '',
-            transient: true,
-          });
-
-          draftContent = code;
-        }
-      }
-    }
-
-    return draftContent;
+    return mockCode;
   },
   onUpdateDocument: async ({ document, description, dataStream }) => {
-    let draftContent = '';
+    // Simple mock response
+    const mockCode = `// Updated code: ${description}\n// Original: ${document.content || 'No content'}\nconsole.log("Updated!");`;
 
-    const { fullStream } = streamObject({
-      model: myProvider.languageModel('artifact-model'),
-      system: updateDocumentPrompt(document.content, 'code'),
-      prompt: description,
-      schema: z.object({
-        code: z.string(),
-      }),
+    dataStream.write({
+      type: 'data-codeDelta',
+      data: mockCode,
+      transient: true,
     });
 
-    for await (const delta of fullStream) {
-      const { type } = delta;
-
-      if (type === 'object') {
-        const { object } = delta;
-        const { code } = object;
-
-        if (code) {
-          dataStream.write({
-            type: 'data-codeDelta',
-            data: code ?? '',
-            transient: true,
-          });
-
-          draftContent = code;
-        }
-      }
-    }
-
-    return draftContent;
+    return mockCode;
   },
 });

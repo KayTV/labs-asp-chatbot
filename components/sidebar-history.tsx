@@ -1,11 +1,5 @@
 'use client';
 
-import { isToday, isYesterday, subMonths, subWeeks } from 'date-fns';
-import { useParams, useRouter } from 'next/navigation';
-import type { User } from 'next-auth';
-import { useState } from 'react';
-import { toast } from 'sonner';
-import { motion } from 'framer-motion';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,11 +16,18 @@ import {
   SidebarMenu,
   useSidebar,
 } from '@/components/ui/sidebar';
+import { isToday, isYesterday, subMonths, subWeeks } from 'date-fns';
+import { useParams, useRouter } from 'next/navigation';
+
 import type { Chat } from '@/lib/db/schema';
-import { fetcher } from '@/lib/utils';
 import { ChatItem } from './sidebar-history-item';
-import useSWRInfinite from 'swr/infinite';
 import { LoaderIcon } from './icons';
+import type { User } from 'next-auth';
+import { fetcher } from '@/lib/utils';
+import { motion } from 'framer-motion';
+import { toast } from 'sonner';
+import useSWRInfinite from 'swr/infinite';
+import { useState } from 'react';
 
 type GroupedChats = {
   today: Chat[];
@@ -86,7 +87,7 @@ export function getChatHistoryPaginationKey(
 
   if (pageIndex === 0) return `/api/history?limit=${PAGE_SIZE}`;
 
-  const firstChatFromPage = previousPageData.chats.at(-1);
+  const firstChatFromPage = previousPageData.chats?.at(-1);
 
   if (!firstChatFromPage) return null;
 
@@ -116,7 +117,9 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
     : false;
 
   const hasEmptyChatHistory = paginatedChatHistories
-    ? paginatedChatHistories.every((page) => page.chats.length === 0)
+    ? paginatedChatHistories.every(
+        (page) => page.chats && page.chats.length === 0,
+      )
     : false;
 
   const handleDelete = async () => {
@@ -131,7 +134,9 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
           if (chatHistories) {
             return chatHistories.map((chatHistory) => ({
               ...chatHistory,
-              chats: chatHistory.chats.filter((chat) => chat.id !== deleteId),
+              chats: (chatHistory.chats || []).filter(
+                (chat) => chat.id !== deleteId,
+              ),
             }));
           }
         });
@@ -209,7 +214,7 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
             {paginatedChatHistories &&
               (() => {
                 const chatsFromHistory = paginatedChatHistories.flatMap(
-                  (paginatedChatHistory) => paginatedChatHistory.chats,
+                  (paginatedChatHistory) => paginatedChatHistory.chats || [],
                 );
 
                 const groupedChats = groupChatsByDate(chatsFromHistory);

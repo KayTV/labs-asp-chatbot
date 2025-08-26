@@ -1,7 +1,7 @@
-import { auth } from '@/app/(auth)/auth';
-import type { NextRequest } from 'next/server';
-import { getChatsByUserId } from '@/lib/db/queries';
 import { ChatSDKError } from '@/lib/errors';
+import type { NextRequest } from 'next/server';
+import { auth } from '@/app/(auth)/auth';
+import { getChatsByUserId } from '@/lib/db/mock';
 
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
@@ -24,11 +24,14 @@ export async function GET(request: NextRequest) {
   }
 
   const chats = await getChatsByUserId({
-    id: session.user.id,
+    userId: session.user.id,
     limit,
-    startingAfter,
-    endingBefore,
+    offset: startingAfter ? 1 : 0,
   });
 
-  return Response.json(chats);
+  // Return in the expected ChatHistory format
+  return Response.json({
+    chats,
+    hasMore: chats.length === limit, // Simple pagination logic
+  });
 }

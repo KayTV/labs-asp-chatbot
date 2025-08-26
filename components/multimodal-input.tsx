@@ -57,13 +57,22 @@ function PureMultimodalInput({
   selectedVisibilityType: VisibilityType;
 }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // Use a ref to track if we're hydrated to prevent hydration mismatches
+  const [isHydrated, setIsHydrated] = useState(false);
   const { width } = useWindowSize();
 
+  // Only use window size after hydration to prevent mismatches
+  const safeWidth = isHydrated ? width : 1024; // Default width for SSR
+
   useEffect(() => {
-    if (textareaRef.current) {
+    setIsHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (textareaRef.current && isHydrated) {
       adjustHeight();
     }
-  }, []);
+  }, [isHydrated]);
 
   const adjustHeight = () => {
     if (textareaRef.current) {
@@ -85,7 +94,7 @@ function PureMultimodalInput({
   );
 
   useEffect(() => {
-    if (textareaRef.current) {
+    if (textareaRef.current && isHydrated) {
       const domValue = textareaRef.current.value;
       // Prefer DOM value over localStorage to handle hydration
       const finalValue = domValue || localStorageInput || '';
@@ -94,7 +103,7 @@ function PureMultimodalInput({
     }
     // Only run once after hydration
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isHydrated]);
 
   useEffect(() => {
     setLocalStorageInput(input);
@@ -111,20 +120,46 @@ function PureMultimodalInput({
   const submitForm = useCallback(() => {
     window.history.replaceState({}, '', `/chat/${chatId}`);
 
+    const parts: Array<
+      | {
+          type: 'file';
+          url: string;
+          name: string;
+          mediaType: 'image/jpeg' | 'image/png';
+        }
+      | { type: 'text'; text: string }
+    > = [
+      ...attachments.map((attachment) => ({
+        type: 'file' as const,
+        url: attachment.url,
+        name: attachment.name,
+        mediaType: attachment.contentType as 'image/jpeg' | 'image/png',
+      })),
+    ];
+
+    // Only add text part if there's actual text content
+    if (input.trim()) {
+      parts.push({
+        type: 'text' as const,
+        text: input.trim(),
+      });
+    }
+
+    // Ensure we have at least one part (either text or file)
+    if (parts.length === 0) {
+      parts.push({
+        type: 'text' as const,
+        text: 'Hello',
+      });
+    }
+
+    console.log('Sending message with parts:', parts);
+    console.log('Input value:', input);
+    console.log('Attachments:', attachments);
+
     sendMessage({
       role: 'user',
-      parts: [
-        ...attachments.map((attachment) => ({
-          type: 'file' as const,
-          url: attachment.url,
-          name: attachment.name,
-          mediaType: attachment.contentType,
-        })),
-        {
-          type: 'text',
-          text: input,
-        },
-      ],
+      parts,
     });
 
     setAttachments([]);
@@ -132,7 +167,7 @@ function PureMultimodalInput({
     resetHeight();
     setInput('');
 
-    if (width && width > 768) {
+    if (safeWidth && safeWidth > 768) {
       textareaRef.current?.focus();
     }
   }, [
@@ -142,7 +177,7 @@ function PureMultimodalInput({
     sendMessage,
     setAttachments,
     setLocalStorageInput,
-    width,
+    safeWidth,
     chatId,
   ]);
 
@@ -207,6 +242,15 @@ function PureMultimodalInput({
     }
   }, [status, scrollToBottom]);
 
+  // Don't render anything until hydrated to prevent hydration mismatches
+  if (!isHydrated) {
+    return (
+      <div className="relative w-full flex flex-col gap-4">
+        <div className="h-24 bg-muted rounded-2xl animate-pulse" />
+      </div>
+    );
+  }
+
   return (
     <div className="relative w-full flex flex-col gap-4">
       <AnimatePresence>
@@ -251,6 +295,7 @@ function PureMultimodalInput({
         multiple
         onChange={handleFileChange}
         tabIndex={-1}
+        aria-label="Upload files"
       />
 
       {(attachments.length > 0 || uploadQueue.length > 0) && (

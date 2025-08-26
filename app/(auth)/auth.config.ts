@@ -3,6 +3,8 @@ import type { NextAuthConfig } from 'next-auth';
 export const authConfig = {
   pages: {
     signIn: '/login',
+    signOut: '/login',
+    error: '/login',
     newUser: '/',
   },
   providers: [
@@ -10,4 +12,6 @@ export const authConfig = {
     // while this file is also used in non-Node.js environments
   ],
   callbacks: {},
+  // Add this to prevent NextAuth.js from using default pages
+  useSecureCookies: false,
 } satisfies NextAuthConfig;

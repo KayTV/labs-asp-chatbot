@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Session } from 'next-auth';
 import { streamObject, tool, type UIMessageStreamWriter } from 'ai';
-import { getDocumentById, saveSuggestions } from '@/lib/db/queries';
+import { getDocumentById, saveSuggestions } from '@/lib/db/mock';
 import type { Suggestion } from '@/lib/db/schema';
 import { generateUUID } from '@/lib/utils';
 import { myProvider } from '../providers';
@@ -74,7 +74,12 @@ export const requestSuggestions = ({
 
         await saveSuggestions({
           suggestions: suggestions.map((suggestion) => ({
-            ...suggestion,
+            id: suggestion.id,
+            documentId: suggestion.documentId,
+            originalText: suggestion.originalText,
+            suggestedText: suggestion.suggestedText,
+            description: suggestion.description,
+            isResolved: suggestion.isResolved,
             userId,
             createdAt: new Date(),
             documentCreatedAt: document.createdAt,
