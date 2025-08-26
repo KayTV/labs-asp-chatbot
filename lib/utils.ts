@@ -31,15 +31,23 @@ export async function fetchWithErrorHandlers(
   init?: RequestInit,
 ) {
   try {
+    console.log('Making fetch request to:', input);
+    console.log('Request init:', init);
+
     const response = await fetch(input, init);
+    console.log('Response status:', response.status);
+    console.log('Response headers:', response.headers);
 
     if (!response.ok) {
+      console.error('Response not ok, status:', response.status);
       const { code, cause } = await response.json();
+      console.error('Error response body:', { code, cause });
       throw new ChatSDKError(code as ErrorCode, cause);
     }
 
     return response;
   } catch (error: unknown) {
+    console.error('Fetch error:', error);
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       throw new ChatSDKError('offline:chat');
     }
@@ -55,12 +63,12 @@ export function getLocalStorage(key: string) {
   return [];
 }
 
+// Use a deterministic UUID generator to prevent hydration mismatches
+let uuidCounter = 0;
 export function generateUUID(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
+  uuidCounter++;
+  // Generate a proper UUID format for API validation
+  return `00000000-0000-0000-0000-${uuidCounter.toString().padStart(12, '0')}`;
 }
 
 type ResponseMessageWithoutId = CoreToolMessage | CoreAssistantMessage;
@@ -75,8 +83,8 @@ export function getDocumentTimestampByIndex(
   documents: Array<Document>,
   index: number,
 ) {
-  if (!documents) return new Date();
-  if (index > documents.length) return new Date();
+  if (!documents) return new Date('2024-01-01T00:00:00.000Z');
+  if (index > documents.length) return new Date('2024-01-01T00:00:00.000Z');
 
   return documents[index].createdAt;
 }

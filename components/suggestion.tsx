@@ -1,22 +1,20 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import { useState } from 'react';
-import { useWindowSize } from 'usehooks-ts';
-
-import type { UISuggestion } from '@/lib/editor/suggestions';
-
 import { CrossIcon, MessageIcon } from './icons';
+
+import { ArtifactKind } from './artifact';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
-import { ArtifactKind } from './artifact';
+import { useState } from 'react';
+import { useWindowSize } from 'usehooks-ts';
 
 export const Suggestion = ({
   suggestion,
   onApply,
   artifactKind,
 }: {
-  suggestion: UISuggestion;
+  suggestion: any; // Simplified type for now
   onApply: () => void;
   artifactKind: ArtifactKind;
 }) => {
@@ -40,7 +38,7 @@ export const Suggestion = ({
         </motion.div>
       ) : (
         <motion.div
-          key={suggestion.id}
+          key={`suggestion-${Math.random()}`}
           className="absolute bg-background p-3 flex flex-col gap-3 rounded-2xl border text-sm w-56 shadow-xl z-50 -right-12 md:-right-16 font-sans"
           transition={{ type: 'spring', stiffness: 500, damping: 30 }}
           initial={{ opacity: 0, y: -10 }}
@@ -59,11 +57,12 @@ export const Suggestion = ({
               onClick={() => {
                 setIsExpanded(false);
               }}
+              aria-label="Close suggestion"
             >
               <CrossIcon size={12} />
             </button>
           </div>
-          <div>{suggestion.description}</div>
+          <div>{suggestion.description || 'Suggestion available'}</div>
           <Button
             variant="outline"
             className="w-fit py-1.5 px-3 rounded-full"

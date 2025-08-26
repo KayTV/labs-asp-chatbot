@@ -1,27 +1,28 @@
 'use client';
 
-import { DefaultChatTransport } from 'ai';
-import { useChat } from '@ai-sdk/react';
+import type { Attachment, ChatMessage } from '@/lib/types';
+import { fetchWithErrorHandlers, fetcher, generateUUID } from '@/lib/utils';
 import { useEffect, useState } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
-import { ChatHeader } from '@/components/chat-header';
-import type { Vote } from '@/lib/db/schema';
-import { fetcher, fetchWithErrorHandlers, generateUUID } from '@/lib/utils';
+
 import { Artifact } from './artifact';
-import { MultimodalInput } from './multimodal-input';
+import { ChatHeader } from '@/components/chat-header';
+import { ChatSDKError } from '@/lib/errors';
+import { DefaultChatTransport } from 'ai';
 import { Messages } from './messages';
+import { MultimodalInput } from './multimodal-input';
+import type { Session } from 'next-auth';
 import type { VisibilityType } from './visibility-selector';
-import { useArtifactSelector } from '@/hooks/use-artifact';
-import { unstable_serialize } from 'swr/infinite';
+import type { Vote } from '@/lib/db/schema';
 import { getChatHistoryPaginationKey } from './sidebar-history';
 import { toast } from './toast';
-import type { Session } from 'next-auth';
-import { useSearchParams } from 'next/navigation';
-import { useChatVisibility } from '@/hooks/use-chat-visibility';
+import { unstable_serialize } from 'swr/infinite';
+import { useArtifactSelector } from '@/hooks/use-artifact';
 import { useAutoResume } from '@/hooks/use-auto-resume';
-import { ChatSDKError } from '@/lib/errors';
-import type { Attachment, ChatMessage } from '@/lib/types';
+import { useChat } from '@ai-sdk/react';
+import { useChatVisibility } from '@/hooks/use-chat-visibility';
 import { useDataStream } from './data-stream-provider';
+import { useSearchParams } from 'next/navigation';
 
 export function Chat({
   id,
@@ -67,15 +68,26 @@ export function Chat({
       api: '/api/chat',
       fetch: fetchWithErrorHandlers,
       prepareSendMessagesRequest({ messages, id, body }) {
-        return {
-          body: {
-            id,
-            message: messages.at(-1),
-            selectedChatModel: initialChatModel,
-            selectedVisibilityType: visibilityType,
-            ...body,
+        const lastMessage = messages.at(-1);
+        if (!lastMessage) {
+          console.warn('No last message found');
+          return { body: {} };
+        }
+
+        const requestBody = {
+          id,
+          message: {
+            id: lastMessage.id,
+            role: lastMessage.role,
+            parts: lastMessage.parts,
           },
+          selectedChatModel: initialChatModel,
+          selectedVisibilityType: visibilityType,
+          ...body,
         };
+
+        console.log('Prepared request body:', requestBody);
+        return { body: requestBody };
       },
     }),
     onData: (dataPart) => {
@@ -85,10 +97,24 @@ export function Chat({
       mutate(unstable_serialize(getChatHistoryPaginationKey));
     },
     onError: (error) => {
+      console.error('Chat error:', error);
       if (error instanceof ChatSDKError) {
+        console.error('ChatSDKError details:', {
+          code: error.code,
+          message: error.message,
+          cause: error.cause,
+          statusCode: error.statusCode,
+        });
         toast({
           type: 'error',
           description: error.message,
+        });
+      } else {
+        console.error('Unknown error type:', typeof error);
+        toast({
+          type: 'error',
+          description:
+            'An unexpected error occurred. Please check the console for details.',
         });
       }
     },

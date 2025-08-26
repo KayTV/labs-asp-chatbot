@@ -1,73 +1,30 @@
-import { smoothStream, streamText } from 'ai';
-import { myProvider } from '@/lib/ai/providers';
+// Simplified text document handler - no complex AI dependencies
 import { createDocumentHandler } from '@/lib/artifacts/server';
-import { updateDocumentPrompt } from '@/lib/ai/prompts';
 
 export const textDocumentHandler = createDocumentHandler<'text'>({
   kind: 'text',
   onCreateDocument: async ({ title, dataStream }) => {
-    let draftContent = '';
+    // Simple mock response
+    const mockText = `Generated text for: ${title}\n\nThis is a sample text document created without complex AI dependencies.`;
 
-    const { fullStream } = streamText({
-      model: myProvider.languageModel('artifact-model'),
-      system:
-        'Write about the given topic. Markdown is supported. Use headings wherever appropriate.',
-      experimental_transform: smoothStream({ chunking: 'word' }),
-      prompt: title,
+    dataStream.write({
+      type: 'data-textDelta',
+      data: mockText,
+      transient: true,
     });
 
-    for await (const delta of fullStream) {
-      const { type } = delta;
-
-      if (type === 'text') {
-        const { text } = delta;
-
-        draftContent += text;
-
-        dataStream.write({
-          type: 'data-textDelta',
-          data: text,
-          transient: true,
-        });
-      }
-    }
-
-    return draftContent;
+    return mockText;
   },
   onUpdateDocument: async ({ document, description, dataStream }) => {
-    let draftContent = '';
+    // Simple mock response
+    const mockText = `Updated text: ${description}\n\nOriginal content: ${document.content || 'No content'}\n\nThis is an updated text document.`;
 
-    const { fullStream } = streamText({
-      model: myProvider.languageModel('artifact-model'),
-      system: updateDocumentPrompt(document.content, 'text'),
-      experimental_transform: smoothStream({ chunking: 'word' }),
-      prompt: description,
-      providerOptions: {
-        openai: {
-          prediction: {
-            type: 'content',
-            content: document.content,
-          },
-        },
-      },
+    dataStream.write({
+      type: 'data-textDelta',
+      data: mockText,
+      transient: true,
     });
 
-    for await (const delta of fullStream) {
-      const { type } = delta;
-
-      if (type === 'text') {
-        const { text } = delta;
-
-        draftContent += text;
-
-        dataStream.write({
-          type: 'data-textDelta',
-          data: text,
-          transient: true,
-        });
-      }
-    }
-
-    return draftContent;
+    return mockText;
   },
 });

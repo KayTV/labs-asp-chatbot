@@ -1,11 +1,5 @@
 'use client';
 
-import { ChevronUp } from 'lucide-react';
-import Image from 'next/image';
-import type { User } from 'next-auth';
-import { signOut, useSession } from 'next-auth/react';
-import { useTheme } from 'next-themes';
-
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,17 +12,28 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { useRouter } from 'next/navigation';
-import { toast } from './toast';
+import { signOut, useSession } from 'next-auth/react';
+
+import { ChevronUp } from 'lucide-react';
+import Image from 'next/image';
 import { LoaderIcon } from './icons';
+import type { User } from 'next-auth';
 import { guestRegex } from '@/lib/constants';
+import { toast } from './toast';
+import { useRouter } from 'next/navigation';
+import { useTheme } from 'next-themes';
 
 export function SidebarUserNav({ user }: { user: User }) {
   const router = useRouter();
   const { data, status } = useSession();
-  const { setTheme, resolvedTheme } = useTheme();
+  const { setTheme, resolvedTheme, theme } = useTheme();
 
   const isGuest = guestRegex.test(data?.user?.email ?? '');
+
+  console.log('SidebarUserNav - Current theme state:', {
+    theme,
+    resolvedTheme,
+  });
 
   return (
     <SidebarMenu>
@@ -74,7 +79,16 @@ export function SidebarUserNav({ user }: { user: User }) {
             <DropdownMenuItem
               data-testid="user-nav-item-theme"
               className="cursor-pointer"
-              onSelect={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              onSelect={() => {
+                const newTheme = resolvedTheme === 'dark' ? 'light' : 'dark';
+                console.log(
+                  'Current theme:',
+                  resolvedTheme,
+                  'Switching to:',
+                  newTheme,
+                );
+                setTheme(newTheme);
+              }}
             >
               {`Toggle ${resolvedTheme === 'light' ? 'dark' : 'light'} mode`}
             </DropdownMenuItem>
